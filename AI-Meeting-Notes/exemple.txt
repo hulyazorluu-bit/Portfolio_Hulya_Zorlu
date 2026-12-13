@@ -1,0 +1,9 @@
+Inès : Bonjour tout le monde.
+Inès : On valide la mise en ligne de la billetterie vendredi.
+Eli : Un bug bloque le paiement mobile.
+Noé : Je vais corriger le formulaire avant jeudi.
+Mei : Je prépare les écrans de confirmation pour mercredi.
+Lou : On doit relancer le prestataire.
+Alma : Le budget est validé.
+Eli : Je m'occupe de tester le paiement sur mobile vendredi matin.
+Inès : Merci pour le point.

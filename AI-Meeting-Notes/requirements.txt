@@ -1,0 +1,5 @@
+gradio==5.50.0
+openai==2.54.0
+socksio
+reportlab>=4,<5
+scikit-learn==1.8.0

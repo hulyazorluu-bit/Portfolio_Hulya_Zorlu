@@ -1,0 +1,13 @@
+Inès : Bonjour tout le monde ! On fait le point sur la billetterie du festival Écho. On ouvre toujours vendredi ?
+Eli : Sur ordinateur, tout va bien. Par contre, sur mobile, dix-huit paiements sur cent ont échoué.
+Noé : J’ai trouvé le problème. Je corrige le formulaire ce soir et je vous envoie une nouvelle version.
+Mei : Super. Je peux tester la correction demain matin, sur iPhone et sur Android.
+Lou : Et pour la campagne, j’attends votre feu vert avant d’envoyer la newsletter ?
+Inès : Oui, attends les résultats. Si les tests passent, on maintient vendredi à dix-huit heures.
+Eli : Je vous partage le bilan des paiements demain à midi.
+Lou : Parfait, je programme l’envoi juste après votre validation.
+Inès : Merci ! On se retrouve demain. Bonne journée à tous !
+Noé : À demain !
+Mei : Salut !
+Eli : Au revoir !
+Lou : Bye bye !

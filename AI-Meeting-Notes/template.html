@@ -1,0 +1,84 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Meeting Notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f6f5f0;color:#1b2926;font:15px/1.45 Arial,sans-serif;max-width:1450px;padding:0 4% 5%}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:21px 0;border-bottom:1px solid #c8cbc2}strong{font-size:28px;letter-spacing:-1.6px}small,summary,label,.cap{font:12px/1.5 monospace;letter-spacing:.4px}small{color:#46635b}i{color:#db4923}h1{font-size:clamp(35px,5vw,71px);letter-spacing:-.06em;font-weight:500;line-height:1.04;margin:32px 0 12px}p{margin:8px 0 20px}main{display:grid;grid-template-columns:34% 1fr;gap:24px;margin-top:24px}section{background:white;border:1px solid #deded5;border-radius:12px;padding:22px;min-width:0}section:first-child{align-self:start}h2{font-size:21px;letter-spacing:-.6px;margin:0}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #d5dad5;background:#fff;border-radius:6px;padding:10px;max-width:100%}button,select,summary{cursor:pointer}button{font-size:14px;font-weight:500}button:hover{border-color:#144f42}button:disabled{opacity:.42;cursor:default}.primary{background:#154f43;color:white;border:0;padding:13px 20px}textarea{width:100%;margin:12px 0;line-height:1.6;resize:vertical}#src{height:310px;background:#fafaf7}#run{width:100%}details{margin-top:16px}article{padding:15px 0;border-top:1px solid #ddd}article textarea{margin:6px 0 0;padding:6px;min-height:44px;line-height:1.35;border-color:transparent;background:#fafaf7}article input{width:48%;font-size:14px}article select{font-size:13px;background:#eff3ef;padding:5px}article[data-k="2"] select{background:#ffe5d9;color:#903317}article[data-k="1"] select{background:#e2eefc}.del{border:none;font-size:19px;padding:0 5px}#summary{height:92px}nav{justify-content:flex-start;padding:12px 0}#note{color:#96411d;font-size:14px}#print{display:none}#count{font-size:12px}#check{accent-color:#154f43}#foot{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:1px solid #ccc}#foot label{font:15px Arial}article small{overflow-wrap:anywhere}#foot nav{padding-bottom:0}
+@media(max-width:820px){main{grid-template-columns:1fr}#src{height:180px}#foot{position:static}section{padding:15px}}
+@media print{body>*{display:none!important}#print{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere}body{background:white}}
+</style>
+<header><strong>AI Meeting Notes<i>.</i></strong><small>SUIVI DE RÉUNION</small><small>● Analyse locale · FR</small></header>
+<h1>Qui fait quoi, pour quand<i> ?</i></h1>
+<p>Transformez la transcription d’une réunion en décisions, actions et risques à vérifier.</p>
+<main><section><div class=line><h2>01　Transcription</h2><button id=demo>Exemple</button></div>
+<p><small id=mode>Réunion fictive · Festival Écho</small></p>
+<label for=src>Une intervention par ligne · Prénom : message</label>
+<textarea id=src></textarea>
+<nav><button id=load>Importer un .txt</button><input id=file type=file accept=".txt" hidden><button id=clear>Effacer</button></nav>
+<button id=run class=primary>Analyser le texte　↗</button>
+<p id=note role=status></p>
+<details><summary>Comment fonctionne l’analyse ?</summary><p>Un modèle de régression logistique classe les répliques selon les mots qu’elles contiennent. Des règles cherchent les noms et les dates. Le résumé reprend des phrases sélectionnées. Vérifiez les ambiguïtés et les négations.</p></details>
+<details><summary>Partir d’un fichier audio</summary><p>La version Python du dossier propose la transcription avec Whisper. Ici, vous pouvez coller le texte obtenu depuis votre téléphone. Tout reste dans cet onglet.</p></details>
+</section>
+<section><div class=line><h2>02　Compte rendu</h2><small id=count></small></div>
+<textarea aria-label="Résumé" id=summary></textarea>
+<div id=list></div><button id=add>＋ Ajouter un élément</button>
+<div id=foot><label><input id=check type=checkbox> J’ai vérifié le compte rendu et les attributions.</label>
+<nav><button class=primary id=pdf>Imprimer / PDF</button><button id=csv>CSV pour Jira</button><button id=json>JSON</button></nav></div></section></main>
+<div id=print></div>
+<script>
+const M=MODEL_DATA,$=id=>document.getElementById(id),kinds=['Décision','Action','Risque','À vérifier'],exemple=`Inès : Bonjour tout le monde.
+Inès : On valide la mise en ligne de la billetterie vendredi.
+Eli : Un bug bloque le paiement mobile.
+Noé : Je vais corriger le formulaire avant jeudi.
+Mei : Je prépare les écrans de confirmation pour mercredi.
+Lou : On doit relancer le prestataire.
+Alma : Le budget est validé.
+Eli : Je m'occupe de tester le paiement sur mobile vendredi matin.
+Inès : Merci pour le point.`
+function classify(t){
+ let tokens=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9_]{2,}/g)||[]
+ let vec=M.words.map((w,i)=>M.idf[i]*tokens.filter(a=>a===w).length),norm=Math.hypot(...vec)
+ if(!norm)return 3
+ let scores=M.weights.map((row,i)=>row.reduce((s,w,j)=>s+w*vec[j]/norm,M.bias[i]))
+ return scores.indexOf(Math.max(...scores))
+}
+function extract(line,n){
+ let parts=line.match(/^([^:]{1,45})\s*:\s*(.+)$/),t=(parts?parts[2]:line).trim(),name=parts?parts[1].trim():''
+ if(!/(doit|vais|risque|valide|bloque|prépare)/i.test(t)&&/^(bonjour|merci|à demain|bonne journée|oui d’accord)\b/i.test(t)&&t.split(/\s+/).length<7)return null
+ let k=classify(t)
+ if(/\?|\b(aucun|aucune|pas|jamais|peut-être|pourrait)\b/i.test(t))k=3
+ let person=t.match(/^([A-ZÀ-Ö][a-zà-ÿ-]+) (?:doit|va) /)
+ let who=/^je\s/i.test(t)?name:person&&!/^(on|il|elle|qui)$/i.test(person[1])?person[1]:''
+ let date=t.match(/(?:avant |pour |d’ici |d'ici |au plus tard )?(?:demain|aujourd’hui|aujourd'hui|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: matin| soir)?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)(?: à \d{1,2}h\d{0,2})?/i)
+ return {k,t,who:k===1?who:'',date:date?.[0]||'',line,n}
+}
+let items=[],stale=false
+function state(){
+ $('count').textContent=kinds.map((k,i)=>items.filter(a=>a.k===i).length+' '+k.toLowerCase()+(i<3&&items.filter(a=>a.k===i).length>1?'s':'')).join(' · ')
+ for(let id of ['pdf','csv','json'])$(id).disabled=stale||!$('check').checked||!items.length||items.some(x=>!x.t.trim()||x.k===3)||(id==='csv'&&!items.some(x=>x.k===1))
+ $('note').textContent=stale?'Relancez l’analyse pour actualiser les résultats.':items.some(x=>x.k===3)?'Classez ou retirez les passages « À vérifier » avant validation.':items.length?'Relisez chaque extrait. Les champs absents restent non précisés.':'Ajoutez une transcription.'
+}
+function edit(){ $('check').checked=false;state() }
+function draw(){
+ $('list').replaceChildren()
+ items.forEach((v,i)=>{
+ let el=document.createElement('article');el.dataset.k=v.k
+ el.innerHTML='<div class=line><select aria-label="Catégorie">'+kinds.map(k=>'<option>'+k+'</option>').join('')+'</select><button class=del aria-label="Retirer">×</button></div><textarea rows=2 aria-label="Élément"></textarea><div class=line><input aria-label="Responsable" placeholder="Responsable non précisé"><input aria-label="Échéance" placeholder="Échéance non précisée"></div><details><summary></summary><small></small></details>'
+ let s=el.querySelector('select');s.selectedIndex=v.k;s.onchange=()=>{v.k=s.selectedIndex;draw()}
+ for(let [j,key] of ['t','who','date'].entries()){let x=el.querySelectorAll('textarea,input')[j];x.value=v[key];x.oninput=()=>{v[key]=x.value;edit()}}
+ el.querySelector('small').textContent=v.line;el.querySelector('summary').textContent=v.n?'Voir la source · ligne '+v.n:'Ajout manuel'
+ el.querySelector('button').onclick=()=>{items.splice(i,1);draw()};$('list').append(el)
+ });edit()
+}
+function run(){stale=false;items=$('src').value.split(/\n/).map((s,i)=>s.trim()?extract(s.trim(),i+1):null).filter(Boolean);$('summary').value=items.filter(x=>x.k!==3).slice(0,3).map(x=>x.line).join(' ');draw()}
+$('demo').onclick=()=>{$('src').value=exemple;$('mode').textContent='Réunion fictive · Festival Écho';run()}
+$('src').oninput=()=>{stale=true;$('mode').textContent='Votre transcription';edit()}
+$('run').onclick=run;$('summary').oninput=edit;$('check').onchange=state
+$('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(f){$('src').value=await f.text();$('mode').textContent=f.name;run();e.target.value=''}}
+$('clear').onclick=()=>{$('src').value='';$('mode').textContent='Votre transcription';run()}
+$('add').onclick=()=>{items.push({k:1,t:'',who:'',date:'',line:'',n:0});draw();$('list').lastChild.querySelector('textarea').focus()}
+function result(){return {resume:$('summary').value,elements:items.map(x=>({type:kinds[x.k],texte:x.t,responsable:x.who||'Non précisé',echeance:x.date||'Non précisée',source:x.line}))}}
+function download(ext,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='AI-Meeting-Notes.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('json').onclick=()=>download('json',JSON.stringify(result(),null,2))
+$('csv').onclick=()=>download('csv','\ufeffSummary,Issue Type,Description\r\n'+result().elements.filter(x=>x.type==='Action').map(x=>[x.texte.slice(0,240),'Task',x.texte+' • '+x.responsable+' • '+x.echeance+' • '+x.source].map(y=>'"'+y.replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'))
+$('pdf').onclick=()=>{let o=result();$('print').textContent='AI Meeting Notes    /    COMPTE RENDU VALIDÉ\n\n'+o.resume+'\n\n'+o.elements.map(x=>x.type.toUpperCase()+'    '+x.texte+'\nResponsable : '+x.responsable+'    Échéance : '+x.echeance).join('\n\n');print()}
+$('demo').click()
+</script></html>
